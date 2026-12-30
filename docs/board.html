@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seed Farm · Review board</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f5f4ed;
+  --panel: #fffef8;
+  --ink: #202c23;
+  --mute: #506259;
+  --accent: #235941;
+  --line: #d2ddd0;
+  --caution: #82430f;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--paper); }
+header, main, footer { max-width: 1440px; margin: auto; padding: 22px clamp(14px, 5vw, 68px); }
+header { padding-top: 38px; }
+h1, h2, h3 { margin: 0 0 .5rem; line-height: 1.18; overflow-wrap: anywhere; }
+h1 { font: 600 clamp(2.8rem, 7vw, 5rem)/1 Georgia, serif; letter-spacing: -.055em; }
+h2 { font-size: 1.22rem; }
+h3 { font-size: 1rem; }
+p { margin: .35rem 0 .65rem; overflow-wrap: anywhere; }
+small, .muted { color: var(--mute); }
+a { color: var(--accent); overflow-wrap: anywhere; }
+button, select, input, textarea { font: inherit; }
+button, select, input { border: 1px solid var(--line); border-radius: 7px; color: var(--ink); background: white; padding: .4rem .62rem; }
+button { cursor: pointer; }
+button:hover:enabled, button:focus-visible { border-color: var(--accent); background: #e7f2e8; }
+button:disabled { opacity: .55; cursor: default; }
+.primary { background: var(--accent); color: white; border-color: var(--accent); }
+.primary:hover:enabled, .primary:focus-visible { color: var(--accent); }
+:focus-visible { outline: 2px solid #226c57; outline-offset: 2px; }
+.columns { display: grid; grid-template-columns: 1fr 1.25fr 1.45fr; gap: 14px; align-items: start; }
+.lane { min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 13px; background: #edf0e7; }
+.card, details.drawer { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.card { margin-top: 10px; padding: 14px; }
+.drawer { margin-top: 10px; padding: 12px 15px; }
+summary { cursor: pointer; font-weight: 650; }
+.pills, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: .55rem 0; }
+.pill { border-radius: 999px; padding: 2px 9px; background: #e5eee4; color: var(--accent); font-size: .82rem; }
+.warning { color: var(--caution); background: #fff1d6; padding: 8px 12px; border-radius: 7px; }
+dl { margin: .65rem 0; }
+dt { font-weight: 680; }
+dd { margin: 0 0 .5rem; overflow-wrap: anywhere; }
+ul { padding-left: 1.2rem; overflow-wrap: anywhere; }
+code { overflow-wrap: anywhere; }
+table { border-collapse: collapse; width: 100%; font-size: .86rem; }
+th, td { border-bottom: 1px solid var(--line); padding: 5px; text-align: left; overflow-wrap: anywhere; }
+details textarea, .card textarea, .card input { display: block; width: 100%; margin-top: 5px; }
+textarea { resize: vertical; padding: 8px; border: 1px solid var(--line); border-radius: 6px; }
+.tray { position: sticky; bottom: 0; background: var(--paper); border-top: 1px solid var(--line); }
+.tray p { margin: 0; }
+#decision-json { width: 100%; min-height: 7rem; }
+@media (max-width: 900px) { .columns { grid-template-columns: repeat(2, 1fr); } .lane:last-child { grid-column: 1 / -1; } }
+@media (max-width: 600px) { .columns { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Seed Farm</h1>
+  <p>Review saved links, bound experiments, and record decisions.</p>
+  <div id="metrics" class="pills"></div>
+  <div id="notices"></div>
+</header>
+<main>
+  <div class="columns">
+    <section class="lane" aria-labelledby="inbox-title">
+      <h2 id="inbox-title">S1 · Awaiting sieve</h2>
+      <div id="inbox"></div>
+    </section>
+    <section class="lane" aria-labelledby="queue-title">
+      <h2 id="queue-title">S2 · Ranked queue</h2>
+      <div id="queue"></div>
+    </section>
+    <section class="lane" aria-labelledby="stage-title">
+      <h2 id="stage-title">S3 · Plans and results</h2>
+      <div id="stages"></div>
+    </section>
+  </div>
+  <div id="drawers"></div>
+</main>
+<div class="tray">
+  <footer>
+    <h2>Decision drafts</h2>
+    <p id="status" role="status"></p>
+    <div id="drafts"></div>
+    <div class="actions">
+      <button id="submit" class="primary" type="button" hidden>Submit decisions</button>
+      <button id="copy" type="button">Copy decision JSON</button>
+    </div>
+    <textarea id="decision-json" aria-label="Decision JSON" readonly hidden></textarea>
+  </footer>
+</div>
+<script id="snapshot" type="application/json">{"acceptance_review_required":false,"at":"2026-01-20T12:00:00+00:00","bets":[],"categories":["learning","prompt","inspire","silent","unclassified"],"closures":{"findings":[]},"counts":{"building":1,"done":3,"dropped":4,"inbox":1,"plan_review":1,"planning":1,"queued":3},"head":"851c580a653a5f3eb3bb87e1b7f13e84e9247535","history":[{"author":"","canonical_url":"https://example.com/expiry","captured_at":"2026-01-05T12:00:00+00:00","closed_at":"2026-01-20T12:00:00+00:00","cluster_key":"example.com/expiry","cooldown_until":"2026-02-03","cooling_down":true,"engine":"rule-based","excerpt":"","filtered":false,"form":"method","id":"seed-01e34a2ae740","needs_readback":false,"note":"Measure a subset before expanding the fixture suite.","outcome":"expired","plan_revisions":0,"queued_at":"2026-01-05T12:00:00+00:00","reason":"method, testing","revision":"851c580a653a5f3eb3bb87e1b7f13e84e9247535","roundup":false,"same_source":null,"score":63,"source_lane":"feed","status":"dropped","tags":[],"title":"Testing on fixtures with a blank baseline","topic":"testing","updated_at":"2026-01-20T12:00:00+00:00","url":"https://example.com/expiry","v":1},{"acceptance_review":{"bundle_sha256":"d5138c2a5c5da9187fedaf189329bc812547ac1f3bccd23765699b4776d7d4e0","requirements":[{"evidence":[{"kind":"file","path":"trial.txt","sha256":"dcc7d519244a0ca7a7de0a5a0ac7c0d79a3325baf91f150d789e3d48e4df5925"}],"scope_confirmed":true,"spans":[{"end":43,"quote":"Record baseline results for three fixtures.","start":0}],"status":"met","text":"Record baseline results for three fixtures."},{"evidence":[{"kind":"file","path":"trial.txt","sha256":"dcc7d519244a0ca7a7de0a5a0ac7c0d79a3325baf91f150d789e3d48e4df5925"}],"scope_confirmed":false,"spans":[{"end":29,"quote":"Confirm the same input scope.","start":0}],"status":"partial","text":"Confirm the same input scope."},{"evidence":[{"kind":"summary","text":"Planned follow-up"}],"scope_confirmed":true,"spans":[{"end":40,"quote":"Record the follow-up performance result.","start":0}],"status":"unverified","text":"Record the follow-up performance result."}],"schema":"seedfarm-acceptance-audit.v1"},"approved_at":"2026-01-12T12:00:00+00:00","author":"github.com/example-org","canonical_url":"https://github.com/example-org/fixture-benchmark","captured_at":"2026-01-12T12:00:00+00:00","card":{"blast_radius":"Use a temporary directory for up to 30 minutes and $0. Remove it automatically after review.","decision":"A. Run the isolated comparison. B. Keep the source for reference.","disconfirming_signal":"A fixture cannot be repeated or the trial cannot isolate the mechanism.","engine":"rule-based","fruit":"Three fixtures record comparable baseline and trial observations. Fixtures define the evidence boundary.","hypothesis":"A repeatable check can isolate the mechanism described by Reproducible fixture benchmark.","next_experiment":"Record a baseline and compare the proposed mechanism on three synthetic fixtures.","plain_blast_radius":"Use a temporary directory for up to 30 minutes and $0. Remove it automatically after review.","plain_decision":"A. Run the isolated comparison. B. Keep the source for reference.","plain_fruit":"Three fixtures record comparable baseline and trial observations. Fixtures define the evidence boundary.","plain_plan":"Compare baseline and trial on fixtures A, B, and C.","plain_seed":"Reproducible fixture benchmark — Compare baseline and trial output for three testing fixtures.","plan":"Compare baseline and trial on fixtures A, B, and C.","requirements":["Record baseline results for three fixtures.","Confirm the same input scope.","Record the follow-up performance result."],"scope":{"budget_limit":"$0","cleanup":"automatic","isolation":"temporary-directory","time_limit":"30 minutes"},"seed":"Reproducible fixture benchmark","success":"Three fixtures record comparable baseline and trial observations."},"closed_at":"2026-01-14T12:00:00+00:00","cluster_key":"github.com/example-org/fixture-benchmark","contract_digest":"219d1c255bff5b89d8ebd7931dba346d7eac1fcaf22623ef193705599029aee5","cooldown_until":"2026-07-13","cooling_down":true,"delivery":{"artifacts":[{"path":"trial.txt","sha256":"dcc7d519244a0ca7a7de0a5a0ac7c0d79a3325baf91f150d789e3d48e4df5925"}],"destination":"report","human_checks":[{"expected":"One result per fixture","how_to_verify":"Read the result file","question":"Are all three fixture rows present?","recommendation":"Retain the comparison"}],"not_run":["Follow-up performance comparison"],"schema":"seedfarm-delivery.v1","summary":"Recorded three fixture observations."},"engine":"rule-based","excerpt":"","filtered":false,"form":"method","id":"seed-f0e58316ed53","last_note":"Accept the baseline record and retain the pending follow-up.","needs_readback":false,"note":"Compare baseline and trial output for three testing fixtures.","outcome":"accepted","plan_review":{"bundle_sha256":"6e65c772e8223906b2747a6c87fec0977353f4a09a75c05a9ed2121cf59fc717","findings":[{"fix":"Retain the pinned fixture list","id":"F1","problem":"No open major findings","severity":"major","where":"Fixture selection"}],"schema":"seedfarm-plan-gate.v1","verdict":"pass"},"plan_revisions":1,"prediction":"archive","queued_at":"2026-01-12T12:00:00+00:00","ready_at":"2026-01-12T12:00:00+00:00","reason":"method, testing, reproducible","result_digest":"3f19ac0c5a4fd6b635a888eb720ee347cb52ad1a7bc63c1eb9c3e4a87c863e27","revision":"e7ae03864b947027e09d804884a22b7cd0348aae","roundup":false,"same_source":null,"score":70,"source_lane":"code","status":"done","tags":[],"title":"Reproducible fixture benchmark","topic":"testing","updated_at":"2026-01-14T12:00:00+00:00","url":"https://github.com/example-org/fixture-benchmark","v":1},{"author":"","canonical_url":"https://example.org/prompt-catalog","captured_at":"2026-01-12T12:00:00+00:00","category":"prompt","closed_at":"2026-01-14T12:00:00+00:00","cluster_key":"example.org/prompt-catalog","cooldown_until":"2026-04-14","cooling_down":true,"engine":"rule-based","excerpt":"","filtered":false,"form":"method","id":"seed-dfb0049c7d9e","last_note":"Retain the prompt workflow as a reference.","needs_readback":false,"note":"Compare a small prompt protocol against an existing workflow.","outcome":"archived","plan_revisions":0,"prediction":"archive","queued_at":"2026-01-12T12:00:00+00:00","reason":"method","revision":"329657da8c2632a6e2091a62163de4435d71dc78","roundup":false,"same_source":null,"score":51,"source_lane":"reference","status":"done","tags":[],"title":"Prompt workflow for book notes","topic":"general","updated_at":"2026-01-14T12:00:00+00:00","url":"https://example.org/prompt-catalog","v":1},{"author":"","canonical_url":"https://example.com/cancelled","captured_at":"2026-01-12T12:00:00+00:00","closed_at":"2026-01-14T12:00:00+00:00","cluster_key":"example.com/cancelled","cooldown_until":"2026-01-28","cooling_down":true,"engine":"rule-based","excerpt":"","filtered":false,"form":"method","id":"seed-5acf287c5ae0","last_note":"Fixture overlap removed the need for a second trial.","needs_readback":false,"note":"Compare potential changes against an established baseline.","outcome":"cancelled","plan_revisions":0,"queued_at":"2026-01-12T12:00:00+00:00","reason":"method","revision":"f7720a4920d52f33219d81c8a2982d41d06c0e93","roundup":false,"same_source":null,"score":51,"source_lane":"docs","status":"dropped","tags":[],"title":"Protocol for grouping a test pipeline","topic":"automation","updated_at":"2026-01-14T12:00:00+00:00","url":"https://example.com/cancelled","v":1},{"author":"","canonical_url":"https://example.org/product","captured_at":"2026-01-12T12:00:00+00:00","closed_at":"2026-01-12T12:00:00+00:00","cluster_key":"example.org/product","cooldown_until":"2026-01-26","cooling_down":true,"engine":"rule-based","excerpt":"","filtered":true,"form":"link","id":"seed-eb52fbf1c00c","needs_readback":false,"note":"","outcome":"filtered","plan_revisions":0,"reason":"Release without a reusable mechanism","revision":"d85a8942593f617616c896e53ddadcc99ee19e35","roundup":false,"same_source":null,"score":20,"source_lane":"feed","status":"dropped","tags":[],"title":"Announcing a new dashboard today","topic":"general","updated_at":"2026-01-12T12:00:00+00:00","url":"https://example.org/product","v":1},{"author":"","canonical_url":"https://example.org/existing","captured_at":"2026-01-12T12:00:00+00:00","closed_at":"2026-01-12T12:00:00+00:00","cluster_key":"example.org/existing","cooldown_until":"2026-04-12","cooling_down":true,"covered_by":"reference.md","engine":"rule-based","excerpt":"","filtered":false,"form":"note","id":"seed-4f9695e3f44f","needs_readback":false,"note":"Check reuse before planning.","outcome":"zero_new","plan_revisions":0,"reason":"Captured context","revision":"d4ad041a347ccc1410bc36d27b15b8c2f016d07e","roundup":false,"same_source":null,"score":35,"source_lane":"docs","status":"done","tags":[],"title":"Existing fixture runbook","topic":"general","updated_at":"2026-01-12T12:00:00+00:00","url":"https://example.org/existing","v":1},{"author":"","canonical_url":"https://example.org/ad","captured_at":"2026-01-12T12:00:00+00:00","closed_at":"2026-01-12T12:00:00+00:00","cluster_key":"example.org/ad","cooldown_until":"2026-01-26","cooling_down":true,"engine":"rule-based","excerpt":"","filtered":true,"form":"link","id":"seed-0aecdf676c59","needs_readback":false,"note":"","outcome":"filtered","plan_revisions":0,"reason":"Blocked term","revision":"9579c4255401b96c6058f39394858557ded6f33d","roundup":false,"same_source":null,"score":15,"source_lane":"feed","status":"dropped","tags":[],"title":"Sponsored giveaway campaign","topic":"general","updated_at":"2026-01-12T12:00:00+00:00","url":"https://example.org/ad","v":1}],"inbox":[{"author":"","canonical_url":"https://example.com/inbox","captured_at":"2026-01-20T12:00:00+00:00","cluster_key":"example.com/inbox","excerpt":"","note":"","source_lane":"example.com","tags":[],"title":"Fixture notes awaiting the sieve","url":"https://example.com/inbox","v":1}],"loop":{"lanes":{"code":{"adjustment":0,"rate":0.5,"samples":2},"docs":{"adjustment":0,"rate":0.5,"samples":2},"feed":{"adjustment":0,"rate":0.0,"samples":3},"reference":{"adjustment":0,"rate":1.0,"samples":2}},"last_week":{"decisions":8,"waste_rate":0.5},"repeated_notes":[],"this_week":{"decisions":1,"waste_rate":1.0}},"max_plan_revisions":2,"paused":false,"plan_gate_required":true,"prior":{"change_id":"03dc2ac6aead","changes":[{"at":"2026-01-12T12:00:00+00:00","frozen":false,"id":"a71ea28fdb6d","operation":"learn","version":"44136fa355b3"},{"at":"2026-01-20T12:00:00+00:00","frozen":false,"id":"03dc2ac6aead","operation":"learn","version":"d53ac1ae76ca"}],"frozen":false,"history":["d53ac1ae76ca","44136fa355b3"],"revision":"851c580a653a5f3eb3bb87e1b7f13e84e9247535","version":"d53ac1ae76ca","weights":{"author":{"github.com/example-org":0.4937},"channel":{"code":0.4937,"reference":0.4102},"form":{"method":0.703},"topic":{"testing":0.4538}}},"queue":[{"archive_category":"unclassified","author":"github.com/example-org","canonical_url":"https://github.com/example-org/test-lane","captured_at":"2026-01-12T12:00:00+00:00","cluster_key":"github.com/example-org/test-lane","cooldown_until":null,"engine":"rule-based","excerpt":"","expiry_warning":false,"filtered":false,"form":"method","id":"seed-1264a3bbb494","last_note":"The baseline is now described.","needs_readback":false,"note":"Measure a reproducible fixture baseline before changing the pipeline.","outcome":null,"plan_revisions":0,"queued_at":"2026-01-12T12:00:00+00:00","rank":71.6904,"rank_parts":{"discard_penalty":0,"lane":0,"preference":1.6904,"preference_reasons":[{"adjustment":0.4937,"kind":"channel","value":"code"},{"adjustment":0.4937,"kind":"author","value":"github.com/example-org"},{"adjustment":0.703,"kind":"form","value":"method"}],"roundup_penalty":0,"score":70},"reason":"method, testing, reproducible","remaining_days":6,"revision":"99a8a981460ab5c721dfcfdb4a1e16b9b5227e5e","roundup":false,"same_source":"seed-f0e58316ed53","score":70,"source_lane":"code","status":"queued","tags":[],"title":"Testing protocol for repeatable fixtures","topic":"automation","updated_at":"2026-01-12T12:00:00+00:00","url":"https://github.com/example-org/test-lane","v":1},{"archive_category":"unclassified","author":"","canonical_url":"https://example.org/roundup","captured_at":"2026-01-12T12:00:00+00:00","cluster_key":"example.org/roundup","cooldown_until":null,"engine":"rule-based","excerpt":"","expiry_warning":false,"filtered":false,"form":"method","id":"seed-9ddf1296df2f","needs_readback":false,"note":"Compare testing workflows using synthetic fixtures.","outcome":null,"plan_revisions":0,"queued_at":"2026-01-12T12:00:00+00:00","rank":66.567,"rank_parts":{"discard_penalty":0,"lane":0,"preference":1.567,"preference_reasons":[{"adjustment":0.4102,"kind":"channel","value":"reference"},{"adjustment":0.4538,"kind":"topic","value":"testing"},{"adjustment":0.703,"kind":"form","value":"method"}],"roundup_penalty":5,"score":70},"reason":"method, testing, reproducible","remaining_days":6,"revision":"0a5f2e5943739a5e19b5fdf3ae79a9b746201733","roundup":true,"same_source":null,"score":70,"source_lane":"reference","status":"queued","tags":[],"title":"Annual roundup of reproducible testing benchmarks","topic":"testing","updated_at":"2026-01-12T12:00:00+00:00","url":"https://example.org/roundup","v":1},{"archive_category":"unclassified","author":"","canonical_url":"https://example.org/read-later","captured_at":"2026-01-12T12:00:00+00:00","cluster_key":"example.org/read-later","cooldown_until":null,"engine":"rule-based","excerpt":"","expiry_warning":false,"filtered":false,"form":"link","id":"seed-03302db06e5b","needs_readback":true,"note":"","outcome":null,"plan_revisions":0,"queued_at":"2026-01-12T12:00:00+00:00","rank":45.4102,"rank_parts":{"discard_penalty":0,"lane":0,"preference":0.4102,"preference_reasons":[{"adjustment":0.4102,"kind":"channel","value":"reference"}],"roundup_penalty":0,"score":45},"reason":"Source needs readback","remaining_days":6,"revision":"42707c3691ddef0ce5ce742f646a07ce243e179b","roundup":false,"same_source":null,"score":45,"source_lane":"reference","status":"queued","tags":[],"title":"","topic":"general","updated_at":"2026-01-12T12:00:00+00:00","url":"https://example.org/read-later","v":1}],"shadow":{"agreement":0.3333,"compared":3,"matched":1,"pending":0,"predictions":{"archive":2,"existing":1}},"stages":[{"archive_category":"unclassified","author":"github.com/example-org","canonical_url":"https://example.com/planning","captured_at":"2026-01-12T12:00:00+00:00","cluster_key":"example.com/planning","cooldown_until":null,"engine":"rule-based","excerpt":"","filtered":false,"form":"method","id":"seed-b8213773cdbb","needs_readback":false,"note":"Measure differences in the same fixtures and benchmark.","outcome":null,"plan_revisions":0,"queued_at":"2026-01-12T12:00:00+00:00","reason":"method, testing","revision":"ed83536d96f2a28d04f031f4e55e44fcf53a232f","roundup":false,"same_source":"seed-f0e58316ed53","score":63,"source_lane":"code","status":"planning","tags":[],"title":"Reusable workflow for testing fixture output","topic":"testing","updated_at":"2026-01-20T12:00:00+00:00","url":"https://example.com/planning","v":1},{"archive_category":"unclassified","author":"github.com/example-org","canonical_url":"https://example.com/review","captured_at":"2026-01-12T12:00:00+00:00","card":{"blast_radius":"Use a temporary directory for up to 30 minutes and $0. Remove it automatically after review.","decision":"A. Run the isolated comparison. B. Keep the source for reference.","disconfirming_signal":"A fixture cannot be repeated or the trial cannot isolate the mechanism.","engine":"rule-based","fruit":"Three fixtures record comparable baseline and trial observations. Fixtures define the evidence boundary.","hypothesis":"A repeatable check can isolate the mechanism described by Testing benchmark on reproducible fixture inputs.","next_experiment":"Record a baseline and compare the proposed mechanism on three synthetic fixtures.","plain_blast_radius":"Use a temporary directory for up to 30 minutes and $0. Remove it automatically after review.","plain_decision":"A. Run the isolated comparison. B. Keep the source for reference.","plain_fruit":"Three fixtures record comparable baseline and trial observations. Fixtures define the evidence boundary.","plain_plan":"Record a baseline and compare the proposed mechanism on three synthetic fixtures.","plain_seed":"Testing benchmark on reproducible fixture inputs — Compare baseline and reusable validation checks with synthetic fixtures.","plan":"Record a baseline and compare the proposed mechanism on three synthetic fixtures.","requirements":["Three fixtures record comparable baseline and trial observations.","A fixture cannot be repeated or the trial cannot isolate the mechanism."],"scope":{"budget_limit":"$0","cleanup":"automatic","isolation":"temporary-directory","time_limit":"30 minutes"},"seed":"Testing benchmark on reproducible fixture inputs","success":"Three fixtures record comparable baseline and trial observations."},"cluster_key":"example.com/review","contract_digest":"30d6d5d874d191ea344a01f27366e53d7cdb9e8eea0c118e1dd4c33beddc6bbe","cooldown_until":null,"engine":"rule-based","excerpt":"","filtered":false,"form":"method","id":"seed-aaaa59cce1e1","needs_readback":false,"note":"Compare baseline and reusable validation checks with synthetic fixtures.","outcome":null,"plan_revisions":0,"queued_at":"2026-01-12T12:00:00+00:00","ready_at":"2026-01-14T12:00:00+00:00","reason":"method, testing, reproducible","revision":"a961408436a339057bcdfcf75a933bbbf423239d","roundup":false,"same_source":"seed-f0e58316ed53","score":70,"source_lane":"code","status":"plan_review","tags":[],"title":"Testing benchmark on reproducible fixture inputs","topic":"testing","updated_at":"2026-01-14T12:00:00+00:00","url":"https://example.com/review","v":1},{"approved_at":"2026-01-14T12:00:00+00:00","archive_category":"unclassified","author":"","canonical_url":"https://example.org/comparison","captured_at":"2026-01-12T12:00:00+00:00","card":{"blast_radius":"Use a temporary directory for up to 30 minutes and $0. Remove it automatically after review.","decision":"A. Run the isolated comparison. B. Keep the source for reference.","disconfirming_signal":"A fixture cannot be repeated or the trial cannot isolate the mechanism.","engine":"rule-based","fruit":"Three fixtures record comparable baseline and trial observations. Fixtures define the evidence boundary.","hypothesis":"A repeatable check can isolate the mechanism described by Compare a fixture test against the baseline.","next_experiment":"Record a baseline and compare the proposed mechanism on three synthetic fixtures.","plain_blast_radius":"Use a temporary directory for up to 30 minutes and $0. Remove it automatically after review.","plain_decision":"A. Run the isolated comparison. B. Keep the source for reference.","plain_fruit":"Three fixtures record comparable baseline and trial observations. Fixtures define the evidence boundary.","plain_plan":"Record a baseline and compare the proposed mechanism on three synthetic fixtures.","plain_seed":"Compare a fixture test against the baseline — Measure one alternate fixture with the established testing workflow.","plan":"Record a baseline and compare the proposed mechanism on three synthetic fixtures.","requirements":["Three fixtures record comparable baseline and trial observations.","A fixture cannot be repeated or the trial cannot isolate the mechanism."],"scope":{"budget_limit":"$0","cleanup":"automatic","isolation":"temporary-directory","time_limit":"30 minutes"},"seed":"Compare a fixture test against the baseline","success":"Three fixtures record comparable baseline and trial observations."},"cluster_key":"example.org/comparison","contract_digest":"ca09fc45934caa837b126d4d92fbb51ae41fd0405758abaa0dd3521b4ebf09e6","cooldown_until":null,"delivery":{"artifacts":[{"path":"trial.txt","sha256":"dcc7d519244a0ca7a7de0a5a0ac7c0d79a3325baf91f150d789e3d48e4df5925"}],"destination":"report","human_checks":[],"not_run":["Alternate fixture comparison"],"schema":"seedfarm-delivery.v1","summary":"Baseline captured for comparison."},"engine":"rule-based","excerpt":"","filtered":false,"form":"method","id":"seed-8fd8419ba7ba","needs_readback":false,"note":"Measure one alternate fixture with the established testing workflow.","outcome":null,"plan_review":{"bundle_sha256":"6ba46ef70f50f27c26ec139ddfb1bb04472d12d956c0577f46f9af11d245d605","findings":[{"fix":"Retain the pinned fixture list","id":"F1","problem":"No open major findings","severity":"major","where":"Fixture selection"}],"schema":"seedfarm-plan-gate.v1","verdict":"pass"},"plan_revisions":0,"queued_at":"2026-01-12T12:00:00+00:00","ready_at":"2026-01-14T12:00:00+00:00","reason":"method, testing","result_digest":"a3ef4012b204c78151c972ef97dabdc7c491f7bf9122398b82ade0b106b65aa0","revision":"08e6fdc178fdb363e78bb0879a2223625e44cc3b","roundup":false,"same_source":null,"score":63,"source_lane":"reference","status":"building","tags":[],"title":"Compare a fixture test against the baseline","topic":"testing","updated_at":"2026-01-14T12:00:00+00:00","url":"https://example.org/comparison","v":1}],"static":true,"undo":[{"action":"research","at":"2026-01-20T12:00:00+00:00","id":"seed-b8213773cdbb","revision":"ed83536d96f2a28d04f031f4e55e44fcf53a232f","title":"Reusable workflow for testing fixture output"}],"undo_hours":24}</script>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+let data = JSON.parse(get("snapshot").textContent);
+const locationUrl = new URL(location.href);
+const access = data.static ? "" : locationUrl.searchParams.get("t") || "";
+const draftKey = () => "seedfarm-decisions:" + data.head;
+function restore() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(draftKey()) || "[]");
+    return Array.isArray(stored) ? stored.filter(value => value && typeof value === "object") : [];
+  } catch {
+    return [];
+  }
+}
+let drafts = restore();
+let submitting = false;
+function el(tag, value, className) {
+  const node = document.createElement(tag);
+  if (value !== undefined && value !== null) node.textContent = value;
+  if (className) node.className = className;
+  return node;
+}
+function pill(value) { return el("span", value, "pill"); }
+function button(label, action, className) {
+  const node = el("button", label, className);
+  node.type = "button";
+  node.addEventListener("click", action);
+  return node;
+}
+function empty(root, label) { root.append(el("p", label, "muted")); }
+function list(root, values) {
+  const ul = el("ul");
+  values.forEach(value => ul.append(el("li", value)));
+  root.append(ul);
+}
+function source(root, row) {
+  try {
+    const url = new URL(row.canonical_url);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return;
+    const link = el("a", url.hostname + url.pathname);
+    link.href = url.href;
+    link.rel = "noopener noreferrer";
+    link.target = "_blank";
+    root.append(link);
+  } catch { /* A malformed source stays plain text. */ }
+}
+function card(root, row) {
+  const box = el("article", null, "card");
+  box.append(el("h3", row.title || row.id || "Untitled source"));
+  source(box, row);
+  root.append(box);
+  return box;
+}
+function drawer(label) {
+  const box = el("details", null, "drawer");
+  box.append(el("summary", label));
+  get("drawers").append(box);
+  return box;
+}
+function saveDrafts() {
+  try { localStorage.setItem(draftKey(), JSON.stringify(drafts)); } catch { /* Drafts remain in this page. */ }
+  renderDrafts();
+}
+function stage(row, action, fields = {}) {
+  drafts = drafts.filter(draft => draft.seed !== row.id);
+  drafts.push({seed: row.id, action, revision: row.revision, ...fields});
+  get("status").textContent = action + " added to decision drafts.";
+  saveDrafts();
+}
+function field(root, label, control) {
+  const wrapper = el("label", label);
+  wrapper.append(control);
+  root.append(wrapper);
+  return control;
+}
+function choices(box, row, actions) {
+  const panel = el("details");
+  panel.append(el("summary", "Draft a decision"));
+  const note = field(panel, "Decision note", el("textarea"));
+  note.rows = 2;
+  let covered;
+  let category;
+  if (actions.includes("existing")) {
+    covered = field(panel, "Coverage file (required for Covered)", el("input"));
+    covered.type = "text";
+  }
+  if (actions.includes("archive")) {
+    category = el("select");
+    data.categories.forEach(value => category.append(el("option", value)));
+    category.value = row.archive_category;
+    field(panel, "Archive category", category);
+  }
+  const labels = {research: "Plan", archive: "Archive", existing: "Covered", discard: "Discard",
+    revise: "Revise", reject: "Reject", approve: "Approve", accept: "Accept", return: "Return", cancel: "Cancel"};
+  const controls = el("div", null, "actions");
+  actions.forEach(action => {
+    const fingerprint = action === "approve" ? row.contract_digest : action === "accept" ? row.result_digest : "";
+    const label = labels[action] + (fingerprint ? " · " + fingerprint.slice(0, 8) : "");
+    const control = button(label, () => {
+      const fields = {};
+      const written = note.value.trim();
+      if ((action === "revise" && !written) || (action === "accept" && written.length < 4)) {
+        get("status").textContent = "Add a decision note before drafting " + action + ".";
+        note.focus();
+        return;
+      }
+      if (written) fields.note = written;
+      if (action === "archive") fields.category = category.value;
+      if (action === "existing") {
+        fields.covered_by = covered.value.trim();
+        if (!fields.covered_by) {
+          get("status").textContent = "Enter a workspace-relative coverage file.";
+          covered.focus();
+          return;
+        }
+      }
+      if (fingerprint) fields.digest = fingerprint;
+      stage(row, action, fields);
+    }, action === "approve" || action === "accept" ? "primary" : "");
+    control.disabled = (action === "approve" && (row.blocked ||
+      (data.plan_gate_required && row.plan_review?.verdict !== "pass"))) ||
+      (action === "accept" && (!fingerprint || (data.acceptance_review_required &&
+        (!row.acceptance_review || !row.acceptance_review.requirements.every(item => item.status === "met")))));
+    controls.append(control);
+  });
+  panel.append(controls);
+  box.append(panel);
+}
+function renderHeader() {
+  const metrics = get("metrics");
+  const notices = get("notices");
+  metrics.replaceChildren();
+  notices.replaceChildren();
+  ["inbox", "queued", "planning", "plan_review", "building", "done", "dropped"].forEach(stageName => {
+    metrics.append(pill(stageName.replace("_", " ") + " · " + (data.counts[stageName] || 0)));
+  });
+  const percent = value => value === null ? "—" : Math.round(value * 100) + "%";
+  metrics.append(pill("Weekly waste · " + percent(data.loop.this_week.waste_rate) +
+    " this week / " + percent(data.loop.last_week.waste_rate) + " last week"));
+  metrics.append(pill("Shadow agreement · " + percent(data.shadow.agreement) + " (" + data.shadow.compared + ")"));
+  Object.entries(data.loop.lanes).forEach(([lane, entry]) => {
+    if (entry.adjustment) metrics.append(pill(lane + " · " + signed(entry.adjustment)));
+  });
+  if (data.paused) notices.append(el("p", "Auto-promotion is paused.", "warning"));
+  data.loop.repeated_notes.forEach(item => {
+    notices.append(el("p", "Consider a standing rule (" + item.count + " repeated notes): " + item.note));
+  });
+  if (data.closures.findings?.length) {
+    notices.append(el("p", "Closure audit flagged " + data.closures.findings.length + " item(s).", "warning"));
+    list(notices, data.closures.findings.map(item => item.seed + " · " + item.kind.replaceAll("_", " ")));
+  }
+}
+function signed(n) { return (n > 0 ? "+" : "") + n; }
+function renderQueue(root, row) {
+  const box = card(root, row);
+  const score = row.rank_parts;
+  const metrics = el("div", null, "pills");
+  metrics.append(pill("Rank " + row.rank), pill("Score " + score.score),
+    pill("Source " + signed(score.lane)), pill("Preference " + signed(score.preference)),
+    pill(row.remaining_days + " days left"));
+  box.append(metrics);
+  if (row.expiry_warning) box.append(el("p", "Queue expiry is near.", "warning"));
+  if (score.discard_penalty || score.roundup_penalty) box.append(el("p",
+    "Discard penalty " + score.discard_penalty + " · Roundup penalty " + score.roundup_penalty, "muted"));
+  score.preference_reasons.forEach(reason => {
+    box.append(el("p", reason.kind + " · " + reason.value + " " + signed(reason.adjustment), "muted"));
+  });
+  if (row.plain_seed || row.note) box.append(el("p", row.plain_seed || row.note));
+  if (row.hypothesis) box.append(el("p", row.hypothesis));
+  if (row.needs_readback) box.append(el("p", "Source needs readback.", "warning"));
+  if (row.same_source) box.append(el("p", "Related source · " + row.same_source, "muted"));
+  choices(box, row, ["research", "archive", "existing", "discard"]);
+}
+function renderPlan(box, row) {
+  if (!row.card) return;
+  const definition = el("dl");
+  for (const [fieldName, label] of Object.entries({
+    seed: "Seed", plan: "Plan", fruit: "Expected result", decision: "Decision", blast_radius: "Scope and rollback"
+  })) {
+    definition.append(el("dt", label), el("dd", row.card["plain_" + fieldName]));
+  }
+  box.append(definition);
+  const tags = el("div", null, "pills");
+  for (const value of Object.values(row.card.scope)) tags.append(pill(value));
+  tags.append(pill("Revisions " + row.plan_revisions + "/" + data.max_plan_revisions));
+  if (row.plan_review) tags.append(pill("Plan review · " + row.plan_review.verdict));
+  box.append(tags);
+  if (row.blocked) box.append(el("p", "Revision limit reached.", "warning"));
+  if (row.plan_review) list(box, row.plan_review.findings.map(item =>
+    item.id + " · " + item.severity + " · " + item.where + " — " + item.problem + " / " + item.fix));
+}
+function renderDelivery(box, row) {
+  const receipt = row.delivery;
+  if (!receipt) return;
+  box.append(el("h3", "Delivery · " + receipt.destination), el("p", receipt.summary));
+  if (receipt.artifacts.length) list(box, receipt.artifacts.map(item => item.path + " · SHA-256 " + item.sha256));
+  if (receipt.not_run.length) {
+    box.append(el("h3", "Pending verification"));
+    list(box, receipt.not_run);
+  }
+  if (receipt.human_checks.length) {
+    box.append(el("h3", "Manual checks"));
+    list(box, receipt.human_checks.map(item =>
+      item.question + " / " + item.how_to_verify + " / Expected: " + item.expected + " / " + item.recommendation));
+  }
+  if (!row.acceptance_review) return;
+  const table = el("table");
+  const heading = el("tr");
+  for (const label of ["Original requirement", "Audit status"]) {
+    const cell = el("th", label);
+    cell.scope = "col";
+    heading.append(cell);
+  }
+  table.append(heading);
+  row.acceptance_review.requirements.forEach(item => {
+    const line = el("tr");
+    line.append(el("td", item.text), el("td", item.status));
+    table.append(line);
+  });
+  box.append(table);
+}
+function renderDrawers() {
+  get("drawers").replaceChildren();
+  const archived = drawer("History and cooldowns · " + data.history.length);
+  data.history.forEach(row => {
+    const box = card(archived, row);
+    box.append(el("p", row.outcome + (row.category ? " · " + row.category : "") +
+      (row.cooldown_until ? " · " + (row.cooling_down ? "cooldown until " : "cooldown ended ") + row.cooldown_until : "")),
+      button("Requeue", () => stage(row, "requeue")));
+    renderDelivery(box, row);
+  });
+  if (!data.history.length) empty(archived, "No closed seeds.");
+  const prior = drawer("Preference history");
+  const settings = {id: "@settings", revision: data.prior.revision};
+  prior.append(el("p", "Version " + data.prior.version + (data.prior.frozen ? " · Frozen" : " · Learning")));
+  data.prior.history.forEach(version => {
+    const line = el("div", null, "actions");
+    line.append(el("code", version), button("Roll back", () => stage(settings, "rollback", {version})));
+    prior.append(line);
+  });
+  if (data.prior.changes.length) list(prior, data.prior.changes.map(change =>
+    change.at.slice(0, 10) + " · " + change.operation + " · " + change.version));
+  if (data.prior.frozen) prior.append(button("Resume learning", () => stage(settings, "resume")));
+  const undo = drawer(data.undo_hours + "h undo · " + data.undo.length);
+  data.undo.forEach(row => {
+    const line = el("div", null, "actions");
+    line.append(el("span", (row.title || row.id) + " · " + row.action),
+      button("Undo", () => stage(row, "undo")));
+    undo.append(line);
+  });
+  if (!data.undo.length) empty(undo, "No eligible decisions.");
+  const bets = drawer("Related bets · " + data.bets.length);
+  if (data.bets.length) list(bets, data.bets.map(item =>
+    item.seeds.join(" / ") + " · " + item.mechanisms.join(", ") + " · " + Math.round(item.similarity * 100) + "%"));
+  else empty(bets, "No overlapping mechanisms in active seeds.");
+}
+function render() {
+  renderHeader();
+  for (const id of ["inbox", "queue", "stages"]) {
+    const root = get(id);
+    root.replaceChildren();
+    if (!data[id].length) empty(root, "Nothing here yet.");
+  }
+  data.inbox.forEach(row => {
+    const box = card(get("inbox"), row);
+    if (row.note) box.append(el("p", row.note));
+  });
+  data.queue.forEach(row => renderQueue(get("queue"), row));
+  data.stages.forEach(row => {
+    const box = card(get("stages"), row);
+    box.append(pill(row.status.replace("_", " ")));
+    renderPlan(box, row);
+    renderDelivery(box, row);
+    const actions = row.status === "plan_review" ? ["approve", "revise", "reject", "archive", "existing", "cancel"]
+      : row.status === "building" ? ["accept", "return", "cancel"] : ["cancel"];
+    choices(box, row, actions);
+  });
+  renderDrawers();
+  renderDrafts();
+}
+function renderDrafts() {
+  const listRoot = get("drafts");
+  listRoot.replaceChildren();
+  drafts.forEach((draft, index) => {
+    const line = el("div", null, "actions");
+    line.append(el("span", draft.seed + " · " + draft.action), button("Remove", () => {
+      drafts.splice(index, 1);
+      saveDrafts();
+    }));
+    listRoot.append(line);
+  });
+  if (!drafts.length) empty(listRoot, "No pending drafts.");
+  get("submit").hidden = !access;
+  get("submit").disabled = !drafts.length || submitting;
+  get("copy").disabled = !drafts.length;
+  get("decision-json").value = JSON.stringify(drafts, null, 2);
+}
+get("copy").addEventListener("click", async () => {
+  const area = get("decision-json");
+  try {
+    await navigator.clipboard.writeText(area.value);
+    get("status").textContent = "Copied. Save as decisions.json and run seedfarm apply decisions.json.";
+  } catch {
+    area.hidden = false;
+    area.select();
+    get("status").textContent = "Decision JSON selected. Copy it to decisions.json.";
+  }
+});
+get("submit").addEventListener("click", async () => {
+  submitting = true;
+  renderDrafts();
+  try {
+    const response = await fetch("/decide", {method: "POST", headers: {
+      "Content-Type": "application/json", "X-Seedfarm-Token": access
+    }, body: JSON.stringify(drafts)});
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    try { localStorage.removeItem(draftKey()); } catch { /* The in-memory snapshot still refreshes. */ }
+    data = result.snapshot;
+    drafts = restore();
+    get("status").textContent = result.applied.length + " decision(s) recorded.";
+    render();
+  } catch (error) {
+    get("status").textContent = error.message;
+  } finally {
+    submitting = false;
+    renderDrafts();
+  }
+});
+render();
+</script>
+</body>
+</html>

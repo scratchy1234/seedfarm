@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seed Farm · Review board</title>
+<style>
+:root {
+  color-scheme: light;
+  --paper: #f5f4ed;
+  --panel: #fffef8;
+  --ink: #202c23;
+  --mute: #506259;
+  --accent: #235941;
+  --line: #d2ddd0;
+  --caution: #82430f;
+  font: 16px/1.5 system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; color: var(--ink); background: var(--paper); }
+header, main, footer { max-width: 1440px; margin: auto; padding: 22px clamp(14px, 5vw, 68px); }
+header { padding-top: 38px; }
+h1, h2, h3 { margin: 0 0 .5rem; line-height: 1.18; overflow-wrap: anywhere; }
+h1 { font: 600 clamp(2.8rem, 7vw, 5rem)/1 Georgia, serif; letter-spacing: -.055em; }
+h2 { font-size: 1.22rem; }
+h3 { font-size: 1rem; }
+p { margin: .35rem 0 .65rem; overflow-wrap: anywhere; }
+small, .muted { color: var(--mute); }
+a { color: var(--accent); overflow-wrap: anywhere; }
+button, select, input, textarea { font: inherit; }
+button, select, input { border: 1px solid var(--line); border-radius: 7px; color: var(--ink); background: white; padding: .4rem .62rem; }
+button { cursor: pointer; }
+button:hover:enabled, button:focus-visible { border-color: var(--accent); background: #e7f2e8; }
+button:disabled { opacity: .55; cursor: default; }
+.primary { background: var(--accent); color: white; border-color: var(--accent); }
+.primary:hover:enabled, .primary:focus-visible { color: var(--accent); }
+:focus-visible { outline: 2px solid #226c57; outline-offset: 2px; }
+.columns { display: grid; grid-template-columns: 1fr 1.25fr 1.45fr; gap: 14px; align-items: start; }
+.lane { min-width: 0; padding: 14px; border: 1px solid var(--line); border-radius: 13px; background: #edf0e7; }
+.card, details.drawer { border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.card { margin-top: 10px; padding: 14px; }
+.drawer { margin-top: 10px; padding: 12px 15px; }
+summary { cursor: pointer; font-weight: 650; }
+.pills, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: .55rem 0; }
+.pill { border-radius: 999px; padding: 2px 9px; background: #e5eee4; color: var(--accent); font-size: .82rem; }
+.warning { color: var(--caution); background: #fff1d6; padding: 8px 12px; border-radius: 7px; }
+dl { margin: .65rem 0; }
+dt { font-weight: 680; }
+dd { margin: 0 0 .5rem; overflow-wrap: anywhere; }
+ul { padding-left: 1.2rem; overflow-wrap: anywhere; }
+code { overflow-wrap: anywhere; }
+table { border-collapse: collapse; width: 100%; font-size: .86rem; }
+th, td { border-bottom: 1px solid var(--line); padding: 5px; text-align: left; overflow-wrap: anywhere; }
+details textarea, .card textarea, .card input { display: block; width: 100%; margin-top: 5px; }
+textarea { resize: vertical; padding: 8px; border: 1px solid var(--line); border-radius: 6px; }
+.tray { position: sticky; bottom: 0; background: var(--paper); border-top: 1px solid var(--line); }
+.tray p { margin: 0; }
+#decision-json { width: 100%; min-height: 7rem; }
+@media (max-width: 900px) { .columns { grid-template-columns: repeat(2, 1fr); } .lane:last-child { grid-column: 1 / -1; } }
+@media (max-width: 600px) { .columns { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Seed Farm</h1>
+  <p>Review saved links, bound experiments, and record decisions.</p>
+  <div id="metrics" class="pills"></div>
+  <div id="notices"></div>
+</header>
+<main>
+  <div class="columns">
+    <section class="lane" aria-labelledby="inbox-title">
+      <h2 id="inbox-title">S1 · Awaiting sieve</h2>
+      <div id="inbox"></div>
+    </section>
+    <section class="lane" aria-labelledby="queue-title">
+      <h2 id="queue-title">S2 · Ranked queue</h2>
+      <div id="queue"></div>
+    </section>
+    <section class="lane" aria-labelledby="stage-title">
+      <h2 id="stage-title">S3 · Plans and results</h2>
+      <div id="stages"></div>
+    </section>
+  </div>
+  <div id="drawers"></div>
+</main>
+<div class="tray">
+  <footer>
+    <h2>Decision drafts</h2>
+    <p id="status" role="status"></p>
+    <div id="drafts"></div>
+    <div class="actions">
+      <button id="submit" class="primary" type="button" hidden>Submit decisions</button>
+      <button id="copy" type="button">Copy decision JSON</button>
+    </div>
+    <textarea id="decision-json" aria-label="Decision JSON" readonly hidden></textarea>
+  </footer>
+</div>
+<script id="snapshot" type="application/json">/* BOARD_DATA */</script>
+<script>
+"use strict";
+const get = id => document.getElementById(id);
+let data = JSON.parse(get("snapshot").textContent);
+const locationUrl = new URL(location.href);
+const access = data.static ? "" : locationUrl.searchParams.get("t") || "";
+const draftKey = () => "seedfarm-decisions:" + data.head;
+function restore() {
+  try {
+    const stored = JSON.parse(localStorage.getItem(draftKey()) || "[]");
+    return Array.isArray(stored) ? stored.filter(value => value && typeof value === "object") : [];
+  } catch {
+    return [];
+  }
+}
+let drafts = restore();
+let submitting = false;
+function el(tag, value, className) {
+  const node = document.createElement(tag);
+  if (value !== undefined && value !== null) node.textContent = value;
+  if (className) node.className = className;
+  return node;
+}
+function pill(value) { return el("span", value, "pill"); }
+function button(label, action, className) {
+  const node = el("button", label, className);
+  node.type = "button";
+  node.addEventListener("click", action);
+  return node;
+}
+function empty(root, label) { root.append(el("p", label, "muted")); }
+function list(root, values) {
+  const ul = el("ul");
+  values.forEach(value => ul.append(el("li", value)));
+  root.append(ul);
+}
+function source(root, row) {
+  try {
+    const url = new URL(row.canonical_url);
+    if (!["http:", "https:"].includes(url.protocol) || url.username || url.password) return;
+    const link = el("a", url.hostname + url.pathname);
+    link.href = url.href;
+    link.rel = "noopener noreferrer";
+    link.target = "_blank";
+    root.append(link);
+  } catch { /* A malformed source stays plain text. */ }
+}
+function card(root, row) {
+  const box = el("article", null, "card");
+  box.append(el("h3", row.title || row.id || "Untitled source"));
+  source(box, row);
+  root.append(box);
+  return box;
+}
+function drawer(label) {
+  const box = el("details", null, "drawer");
+  box.append(el("summary", label));
+  get("drawers").append(box);
+  return box;
+}
+function saveDrafts() {
+  try { localStorage.setItem(draftKey(), JSON.stringify(drafts)); } catch { /* Drafts remain in this page. */ }
+  renderDrafts();
+}
+function stage(row, action, fields = {}) {
+  drafts = drafts.filter(draft => draft.seed !== row.id);
+  drafts.push({seed: row.id, action, revision: row.revision, ...fields});
+  get("status").textContent = action + " added to decision drafts.";
+  saveDrafts();
+}
+function field(root, label, control) {
+  const wrapper = el("label", label);
+  wrapper.append(control);
+  root.append(wrapper);
+  return control;
+}
+function choices(box, row, actions) {
+  const panel = el("details");
+  panel.append(el("summary", "Draft a decision"));
+  const note = field(panel, "Decision note", el("textarea"));
+  note.rows = 2;
+  let covered;
+  let category;
+  if (actions.includes("existing")) {
+    covered = field(panel, "Coverage file (required for Covered)", el("input"));
+    covered.type = "text";
+  }
+  if (actions.includes("archive")) {
+    category = el("select");
+    data.categories.forEach(value => category.append(el("option", value)));
+    category.value = row.archive_category;
+    field(panel, "Archive category", category);
+  }
+  const labels = {research: "Plan", archive: "Archive", existing: "Covered", discard: "Discard",
+    revise: "Revise", reject: "Reject", approve: "Approve", accept: "Accept", return: "Return", cancel: "Cancel"};
+  const controls = el("div", null, "actions");
+  actions.forEach(action => {
+    const fingerprint = action === "approve" ? row.contract_digest : action === "accept" ? row.result_digest : "";
+    const label = labels[action] + (fingerprint ? " · " + fingerprint.slice(0, 8) : "");
+    const control = button(label, () => {
+      const fields = {};
+      const written = note.value.trim();
+      if ((action === "revise" && !written) || (action === "accept" && written.length < 4)) {
+        get("status").textContent = "Add a decision note before drafting " + action + ".";
+        note.focus();
+        return;
+      }
+      if (written) fields.note = written;
+      if (action === "archive") fields.category = category.value;
+      if (action === "existing") {
+        fields.covered_by = covered.value.trim();
+        if (!fields.covered_by) {
+          get("status").textContent = "Enter a workspace-relative coverage file.";
+          covered.focus();
+          return;
+        }
+      }
+      if (fingerprint) fields.digest = fingerprint;
+      stage(row, action, fields);
+    }, action === "approve" || action === "accept" ? "primary" : "");
+    control.disabled = (action === "approve" && (row.blocked ||
+      (data.plan_gate_required && row.plan_review?.verdict !== "pass"))) ||
+      (action === "accept" && (!fingerprint || (data.acceptance_review_required &&
+        (!row.acceptance_review || !row.acceptance_review.requirements.every(item => item.status === "met")))));
+    controls.append(control);
+  });
+  panel.append(controls);
+  box.append(panel);
+}
+function renderHeader() {
+  const metrics = get("metrics");
+  const notices = get("notices");
+  metrics.replaceChildren();
+  notices.replaceChildren();
+  ["inbox", "queued", "planning", "plan_review", "building", "done", "dropped"].forEach(stageName => {
+    metrics.append(pill(stageName.replace("_", " ") + " · " + (data.counts[stageName] || 0)));
+  });
+  const percent = value => value === null ? "—" : Math.round(value * 100) + "%";
+  metrics.append(pill("Weekly waste · " + percent(data.loop.this_week.waste_rate) +
+    " this week / " + percent(data.loop.last_week.waste_rate) + " last week"));
+  metrics.append(pill("Shadow agreement · " + percent(data.shadow.agreement) + " (" + data.shadow.compared + ")"));
+  Object.entries(data.loop.lanes).forEach(([lane, entry]) => {
+    if (entry.adjustment) metrics.append(pill(lane + " · " + signed(entry.adjustment)));
+  });
+  if (data.paused) notices.append(el("p", "Auto-promotion is paused.", "warning"));
+  data.loop.repeated_notes.forEach(item => {
+    notices.append(el("p", "Consider a standing rule (" + item.count + " repeated notes): " + item.note));
+  });
+  if (data.closures.findings?.length) {
+    notices.append(el("p", "Closure audit flagged " + data.closures.findings.length + " item(s).", "warning"));
+    list(notices, data.closures.findings.map(item => item.seed + " · " + item.kind.replaceAll("_", " ")));
+  }
+}
+function signed(n) { return (n > 0 ? "+" : "") + n; }
+function renderQueue(root, row) {
+  const box = card(root, row);
+  const score = row.rank_parts;
+  const metrics = el("div", null, "pills");
+  metrics.append(pill("Rank " + row.rank), pill("Score " + score.score),
+    pill("Source " + signed(score.lane)), pill("Preference " + signed(score.preference)),
+    pill(row.remaining_days + " days left"));
+  box.append(metrics);
+  if (row.expiry_warning) box.append(el("p", "Queue expiry is near.", "warning"));
+  if (score.discard_penalty || score.roundup_penalty) box.append(el("p",
+    "Discard penalty " + score.discard_penalty + " · Roundup penalty " + score.roundup_penalty, "muted"));
+  score.preference_reasons.forEach(reason => {
+    box.append(el("p", reason.kind + " · " + reason.value + " " + signed(reason.adjustment), "muted"));
+  });
+  if (row.plain_seed || row.note) box.append(el("p", row.plain_seed || row.note));
+  if (row.hypothesis) box.append(el("p", row.hypothesis));
+  if (row.needs_readback) box.append(el("p", "Source needs readback.", "warning"));
+  if (row.same_source) box.append(el("p", "Related source · " + row.same_source, "muted"));
+  choices(box, row, ["research", "archive", "existing", "discard"]);
+}
+function renderPlan(box, row) {
+  if (!row.card) return;
+  const definition = el("dl");
+  for (const [fieldName, label] of Object.entries({
+    seed: "Seed", plan: "Plan", fruit: "Expected result", decision: "Decision", blast_radius: "Scope and rollback"
+  })) {
+    definition.append(el("dt", label), el("dd", row.card["plain_" + fieldName]));
+  }
+  box.append(definition);
+  const tags = el("div", null, "pills");
+  for (const value of Object.values(row.card.scope)) tags.append(pill(value));
+  tags.append(pill("Revisions " + row.plan_revisions + "/" + data.max_plan_revisions));
+  if (row.plan_review) tags.append(pill("Plan review · " + row.plan_review.verdict));
+  box.append(tags);
+  if (row.blocked) box.append(el("p", "Revision limit reached.", "warning"));
+  if (row.plan_review) list(box, row.plan_review.findings.map(item =>
+    item.id + " · " + item.severity + " · " + item.where + " — " + item.problem + " / " + item.fix));
+}
+function renderDelivery(box, row) {
+  const receipt = row.delivery;
+  if (!receipt) return;
+  box.append(el("h3", "Delivery · " + receipt.destination), el("p", receipt.summary));
+  if (receipt.artifacts.length) list(box, receipt.artifacts.map(item => item.path + " · SHA-256 " + item.sha256));
+  if (receipt.not_run.length) {
+    box.append(el("h3", "Pending verification"));
+    list(box, receipt.not_run);
+  }
+  if (receipt.human_checks.length) {
+    box.append(el("h3", "Manual checks"));
+    list(box, receipt.human_checks.map(item =>
+      item.question + " / " + item.how_to_verify + " / Expected: " + item.expected + " / " + item.recommendation));
+  }
+  if (!row.acceptance_review) return;
+  const table = el("table");
+  const heading = el("tr");
+  for (const label of ["Original requirement", "Audit status"]) {
+    const cell = el("th", label);
+    cell.scope = "col";
+    heading.append(cell);
+  }
+  table.append(heading);
+  row.acceptance_review.requirements.forEach(item => {
+    const line = el("tr");
+    line.append(el("td", item.text), el("td", item.status));
+    table.append(line);
+  });
+  box.append(table);
+}
+function renderDrawers() {
+  get("drawers").replaceChildren();
+  const archived = drawer("History and cooldowns · " + data.history.length);
+  data.history.forEach(row => {
+    const box = card(archived, row);
+    box.append(el("p", row.outcome + (row.category ? " · " + row.category : "") +
+      (row.cooldown_until ? " · " + (row.cooling_down ? "cooldown until " : "cooldown ended ") + row.cooldown_until : "")),
+      button("Requeue", () => stage(row, "requeue")));
+    renderDelivery(box, row);
+  });
+  if (!data.history.length) empty(archived, "No closed seeds.");
+  const prior = drawer("Preference history");
+  const settings = {id: "@settings", revision: data.prior.revision};
+  prior.append(el("p", "Version " + data.prior.version + (data.prior.frozen ? " · Frozen" : " · Learning")));
+  data.prior.history.forEach(version => {
+    const line = el("div", null, "actions");
+    line.append(el("code", version), button("Roll back", () => stage(settings, "rollback", {version})));
+    prior.append(line);
+  });
+  if (data.prior.changes.length) list(prior, data.prior.changes.map(change =>
+    change.at.slice(0, 10) + " · " + change.operation + " · " + change.version));
+  if (data.prior.frozen) prior.append(button("Resume learning", () => stage(settings, "resume")));
+  const undo = drawer(data.undo_hours + "h undo · " + data.undo.length);
+  data.undo.forEach(row => {
+    const line = el("div", null, "actions");
+    line.append(el("span", (row.title || row.id) + " · " + row.action),
+      button("Undo", () => stage(row, "undo")));
+    undo.append(line);
+  });
+  if (!data.undo.length) empty(undo, "No eligible decisions.");
+  const bets = drawer("Related bets · " + data.bets.length);
+  if (data.bets.length) list(bets, data.bets.map(item =>
+    item.seeds.join(" / ") + " · " + item.mechanisms.join(", ") + " · " + Math.round(item.similarity * 100) + "%"));
+  else empty(bets, "No overlapping mechanisms in active seeds.");
+}
+function render() {
+  renderHeader();
+  for (const id of ["inbox", "queue", "stages"]) {
+    const root = get(id);
+    root.replaceChildren();
+    if (!data[id].length) empty(root, "Nothing here yet.");
+  }
+  data.inbox.forEach(row => {
+    const box = card(get("inbox"), row);
+    if (row.note) box.append(el("p", row.note));
+  });
+  data.queue.forEach(row => renderQueue(get("queue"), row));
+  data.stages.forEach(row => {
+    const box = card(get("stages"), row);
+    box.append(pill(row.status.replace("_", " ")));
+    renderPlan(box, row);
+    renderDelivery(box, row);
+    const actions = row.status === "plan_review" ? ["approve", "revise", "reject", "archive", "existing", "cancel"]
+      : row.status === "building" ? ["accept", "return", "cancel"] : ["cancel"];
+    choices(box, row, actions);
+  });
+  renderDrawers();
+  renderDrafts();
+}
+function renderDrafts() {
+  const listRoot = get("drafts");
+  listRoot.replaceChildren();
+  drafts.forEach((draft, index) => {
+    const line = el("div", null, "actions");
+    line.append(el("span", draft.seed + " · " + draft.action), button("Remove", () => {
+      drafts.splice(index, 1);
+      saveDrafts();
+    }));
+    listRoot.append(line);
+  });
+  if (!drafts.length) empty(listRoot, "No pending drafts.");
+  get("submit").hidden = !access;
+  get("submit").disabled = !drafts.length || submitting;
+  get("copy").disabled = !drafts.length;
+  get("decision-json").value = JSON.stringify(drafts, null, 2);
+}
+get("copy").addEventListener("click", async () => {
+  const area = get("decision-json");
+  try {
+    await navigator.clipboard.writeText(area.value);
+    get("status").textContent = "Copied. Save as decisions.json and run seedfarm apply decisions.json.";
+  } catch {
+    area.hidden = false;
+    area.select();
+    get("status").textContent = "Decision JSON selected. Copy it to decisions.json.";
+  }
+});
+get("submit").addEventListener("click", async () => {
+  submitting = true;
+  renderDrafts();
+  try {
+    const response = await fetch("/decide", {method: "POST", headers: {
+      "Content-Type": "application/json", "X-Seedfarm-Token": access
+    }, body: JSON.stringify(drafts)});
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error);
+    try { localStorage.removeItem(draftKey()); } catch { /* The in-memory snapshot still refreshes. */ }
+    data = result.snapshot;
+    drafts = restore();
+    get("status").textContent = result.applied.length + " decision(s) recorded.";
+    render();
+  } catch (error) {
+    get("status").textContent = error.message;
+  } finally {
+    submitting = false;
+    renderDrafts();
+  }
+});
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+{
+  "schema": "seedfarm-goals.v1",
+  "priorities": [{"term": "reproducible", "weight": 12}],
+  "lexicons": {
+    "method": {"pattern": "benchmark|measure", "weight": 16},
+    "tool": {"pattern": "script|library", "weight": 8},
+    "experience": {"pattern": "lessons|retrospective", "weight": 6},
+    "monetize": {"pattern": "revenue|pricing", "weight": 6}
+  },
+  "topics": {"testing": "fixtures|regression", "automation": "workflow|pipeline"},
+  "deny_terms": ["sponsored giveaway"],
+  "noise": {
+    "rant": "nothing works",
+    "self_promo": "buy my course",
+    "roundup": "annual roundup",
+    "release": "just launched",
+    "mechanism": "benchmark|measure|workflow"
+  },
+  "mechanism_hints": ["benchmark", "workflow"],
+  "existing": []
+}

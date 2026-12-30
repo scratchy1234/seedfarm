@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "seedfarm"
+version = "0.2.0"
+description = "A local-first workflow for research decisions"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = []
+license = {text = "MIT"}
+
+[project.scripts]
+seedfarm = "seedfarm.cli:main"
+
+[tool.setuptools]
+packages = ["seedfarm"]
+
+[tool.setuptools.package-data]
+seedfarm = ["board.html"]

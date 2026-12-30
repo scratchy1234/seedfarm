@@ -1,0 +1,14 @@
+{
+  "schema": "seedfarm-plan-gate.v1",
+  "bundle_sha256": "REPLACE_WITH_FROZEN_BUNDLE_HASH",
+  "verdict": "fix",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "major",
+      "where": "Trial inputs",
+      "problem": "The plan gives no baseline for comparison.",
+      "fix": "Record a baseline on three pinned fixtures."
+    }
+  ]
+}

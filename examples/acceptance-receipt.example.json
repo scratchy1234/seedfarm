@@ -1,0 +1,13 @@
+{
+  "schema": "seedfarm-acceptance-audit.v1",
+  "bundle_sha256": "REPLACE_WITH_FROZEN_BUNDLE_HASH",
+  "requirements": [
+    {
+      "text": "Record fixture results.",
+      "spans": [{"start": 0, "end": 23, "quote": "Record fixture results."}],
+      "status": "met",
+      "scope_confirmed": true,
+      "evidence": [{"kind": "file", "path": "trial.txt", "sha256": "REPLACE_WITH_FILE_HASH"}]
+    }
+  ]
+}

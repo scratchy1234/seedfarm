@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="A local review workflow for saved links, bounded experiments, and evidence-backed decisions.">
+<title>Seed Farm</title>
+<style>
+:root { color-scheme: light; font: 17px/1.55 system-ui, sans-serif; color: #202c23; background: #f5f4ed; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+main, footer { max-width: 66rem; padding: 0 clamp(1rem, 6vw, 4rem); margin: auto; }
+header { padding: clamp(3rem, 12vw, 8rem) 0 3rem; border-bottom: 1px solid #c7d4c7; }
+h1 { font: 600 clamp(4rem, 13vw, 8rem)/.95 Georgia, serif; letter-spacing: -.075em; margin: 0; }
+h2 { font: 600 clamp(1.65rem, 4vw, 2.4rem)/1.1 Georgia, serif; margin: 0 0 1rem; }
+p { margin: .35rem 0 1rem; }
+.lead { max-width: 37rem; margin-top: 1.5rem; font-size: 1.24rem; color: #43574b; }
+a { color: #235941; }
+a:focus-visible, summary:focus-visible { outline: 2px solid #235941; outline-offset: 3px; }
+.cta { display: inline-block; background: #235941; border-radius: 7px; color: white; font-weight: 660; text-decoration: none; padding: .65rem 1rem; }
+nav { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; }
+section { padding: 2.4rem 0; }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: .75rem; }
+article { background: #fffef8; border: 1px solid #d2ddd0; border-radius: 12px; padding: 1rem; }
+h3 { margin: 0 0 .45rem; font-size: 1rem; }
+article p { margin: 0; color: #43574b; font-size: .94rem; }
+pre { overflow: auto; padding: 1rem; background: #202c23; color: #f5f4ed; border-radius: 8px; }
+footer { padding-bottom: 2rem; color: #43574b; }
+@media (max-width: 760px) { .steps { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 420px) { .steps { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Seed Farm</h1>
+    <p class="lead">Turn saved links into research you can review, test, and learn from. Keep your queue and decisions on your own machine.</p>
+    <nav aria-label="Explore Seed Farm">
+      <a class="cta" href="board.html">Live demo board</a>
+      <a href="#quick-start">Run it locally</a>
+    </nav>
+  </header>
+  <section aria-labelledby="lifecycle">
+    <h2 id="lifecycle">From bookmark to decision</h2>
+    <div class="steps">
+      <article><h3>S0 · Capture</h3><p>Import bookmarks and merge links that point to the same source.</p></article>
+      <article><h3>S1 · Sieve</h3><p>Score saved material against your goals. Flag links that still need a read.</p></article>
+      <article><h3>S2 · Rank</h3><p>See which ideas rise based on fit, source yield, and your past decisions.</p></article>
+      <article><h3>S3 · Review</h3><p>Approve a bounded plan, record the delivery, and verify the evidence.</p></article>
+    </div>
+  </section>
+  <section aria-labelledby="quick-start">
+    <h2 id="quick-start">Run it locally</h2>
+    <p>From the project directory, run the offline fixture with Python 3.10 or later.</p>
+    <pre><code>python -m seedfarm demo --out seedfarm-demo</code></pre>
+    <p>Open <code>seedfarm-demo/board.html</code> to explore the generated queue and draft decisions.</p>
+  </section>
+</main>
+<footer>MIT · Python standard library · Human approval and acceptance</footer>
+</body>
+</html>

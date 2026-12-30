@@ -1,0 +1,15 @@
+{
+  "schema": "seedfarm-delivery.v1",
+  "destination": "report",
+  "summary": "Recorded baseline observations for three fixture inputs.",
+  "artifacts": [{"path": "trial.txt", "sha256": "REPLACE_WITH_FILE_HASH"}],
+  "not_run": ["Follow-up performance comparison"],
+  "human_checks": [
+    {
+      "question": "Does each fixture have exactly one observation?",
+      "how_to_verify": "Open the trial summary and count the fixture rows.",
+      "expected": "Three unique fixture rows.",
+      "recommendation": "Keep the baseline for the next comparison."
+    }
+  ]
+}
